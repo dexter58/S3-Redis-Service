@@ -1,0 +1,67 @@
+service: s3-redis-service
+
+frameworkVersion: '3'
+
+provider:
+  name: aws
+  runtime: nodejs22.x
+  region: eu-west-2
+  lambdaHashingVersion: 20201221
+
+  environment:
+    REDIS_HOST: master.s3-upload-redis.qjzq9h.euw2.cache.amazonaws.com
+
+  # REQUIRED for ElastiCache Redis
+  vpc:
+    securityGroupIds:
+      - sg-0be6395a67a6b4ac8
+    subnetIds:
+      - subnet-0859026482f7f4816
+      - subnet-0f0edd6490be7750a
+      - subnet-0e1a0529bcf20c327
+
+  iam:
+    role:
+      statements:
+        - Effect: Allow
+          Action:
+            - s3:GetObject
+          Resource:
+            - arn:aws:s3:::emissions-data-bucket/*
+
+        - Effect: Allow
+          Action:
+            - logs:CreateLogGroup
+            - logs:CreateLogStream
+            - logs:PutLogEvents
+          Resource: "*"
+
+        # Allow API Gateway to invoke Lambda
+        - Effect: Allow
+          Action:
+            - lambda:InvokeFunction
+          Resource:
+            - arn:aws:lambda:eu-west-2:*:function:s3-redis-service-*
+
+  logs:
+    httpApi: true
+
+functions:
+  processCsv:
+    handler: handler.processCsv
+    memorySize: 2048
+    timeout: 300
+    events:
+      - s3:
+          bucket: emissions-data-bucket
+          event: s3:ObjectCreated:*
+          existing: true
+
+  getData:
+    handler: handler.getData
+    memorySize: 512
+    timeout: 10
+    events:
+      - httpApi:
+          path: /fetch
+          method: GET

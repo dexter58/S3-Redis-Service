@@ -1,0 +1,38 @@
+stages:
+  - deploy
+
+deploy_dev:
+  stage: deploy
+  image: node:22
+  only:
+    - dev
+  script:
+    - npm install
+    - npm install -g serverless
+    - serverless deploy --stage dev
+  environment:
+    name: development
+
+deploy_qat:
+  stage: deploy
+  image: node:22
+  only:
+    - qat
+  script:
+    - npm install
+    - npm install -g serverless
+    - serverless deploy --stage qat
+  environment:
+    name: qat
+
+deploy_prod:
+  stage: deploy
+  image: node:22
+  only:
+    - main
+  script:
+    - npm install
+    - npm install -g serverless
+    - serverless deploy --stage prod
+  environment:
+    name: production
